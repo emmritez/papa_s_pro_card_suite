@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#16644e"/>
+      <stop offset="100%" stop-color="#041d15"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fce795"/>
+      <stop offset="50%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#9c7415"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded Emerald & Gold Frame -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="url(#gold)" stroke-width="16"/>
+
+  <!-- Back Card: Ace of Hearts (tilted left) -->
+  <g transform="translate(215 268) rotate(-14)" filter="url(#shadow)">
+    <rect x="-82" y="-120" width="164" height="240" rx="18" fill="#fffdf7" stroke="url(#gold)" stroke-width="8"/>
+    <text x="-60" y="-82" font-family="Georgia, serif" font-size="38" font-weight="900" fill="#c81e1e">A</text>
+    <text x="-60" y="-48" font-family="sans-serif" font-size="30" fill="#c81e1e">♥</text>
+    <text x="0" y="26" text-anchor="middle" font-family="sans-serif" font-size="84" fill="#c81e1e">♥</text>
+  </g>
+
+  <!-- Front Card: Ace of Spades (tilted right) -->
+  <g transform="translate(292 262) rotate(12)" filter="url(#shadow)">
+    <rect x="-82" y="-120" width="164" height="240" rx="18" fill="#fffdf7" stroke="url(#gold)" stroke-width="8"/>
+    <text x="-60" y="-82" font-family="Georgia, serif" font-size="38" font-weight="900" fill="#111827">A</text>
+    <text x="-60" y="-48" font-family="sans-serif" font-size="30" fill="#111827">♠</text>
+    <text x="0" y="28" text-anchor="middle" font-family="sans-serif" font-size="90" fill="#111827">♠</text>
+    <text x="60" y="96" text-anchor="end" font-family="Georgia, serif" font-size="34" font-weight="900" fill="#111827" transform="rotate(180 60 84)">A</text>
+  </g>
+
+  <!-- Small Royal Crown Accent on Top -->
+  <path d="M226 108 L218 82 L240 94 L256 72 L272 94 L294 82 L286 108 Z" fill="url(#gold)" stroke="#fff2b3" stroke-width="3" stroke-linejoin="round"/>
+</svg>

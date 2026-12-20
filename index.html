@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#041d15" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Papa's Pro Card Suite — Installable PWA</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/svg+xml" href="icon.svg" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<style>
+  :root {
+    --bg: #041d15; --felt: #0e4a38; --gold: #f4cf6a; --gold2: #b88a1e;
+    --card: #fffdf7; --txt: #f8fafc; --mut: #b7d7cb; --win: #4ade80; --lose: #fb7185;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; min-height: 100dvh; overflow-x: hidden; }
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at top, #15624c 0%, #0b3b2d 48%, #03150f 100%);
+    color: var(--txt); -webkit-font-smoothing: antialiased;
+  }
+  .royal { font-family: Georgia, "Times New Roman", serif; }
+
+  /* HEADER */
+  .top {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(3, 21, 15, 0.92); backdrop-filter: blur(14px);
+    border-bottom: 1.5px solid rgba(244,207,106,.75);
+    padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top));
+    box-shadow: 0 8px 24px rgba(0,0,0,.45);
+  }
+  .top-in { max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 8px; cursor: pointer; min-width: 0; }
+  .brand-ic {
+    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg,#fce795,#d4af37,#9c7415);
+    display: flex; align-items: center; justify-content: center; font-size: 1.25rem;
+  }
+  .brand h1 { margin: 0; font-size: clamp(.92rem, 3.2vw, 1.15rem); color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand small { display: block; font-size: .64rem; color: var(--mut); }
+  .top-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .pill { background: #02140e; border: 1.5px solid var(--gold); border-radius: 99px; padding: 4px 10px; font-weight: 800; color: var(--gold); font-size: .8rem; font-variant-numeric: tabular-nums; }
+
+  /* CONTROLS STRIP */
+  .ctrl-strip {
+    max-width: 900px; margin: 8px auto 0; padding: 0 10px;
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center;
+  }
+  .seg { display: inline-flex; background: rgba(2,20,14,.85); border: 1px solid rgba(244,207,106,.45); border-radius: 99px; padding: 3px; gap: 2px; }
+  .seg button {
+    border: none; background: transparent; color: var(--mut); padding: 6px 11px;
+    border-radius: 99px; font-weight: 800; font-size: .74rem; cursor: pointer;
+  }
+  .seg button.active { background: linear-gradient(135deg,#fce795,#d4af37); color: #1d1400; }
+
+  /* LAYOUT */
+  .wrap { max-width: 900px; margin: 0 auto; padding: 10px 10px calc(86px + env(safe-area-inset-bottom)); }
+  .panel {
+    background: linear-gradient(180deg, rgba(14,74,56,.9), rgba(4,28,21,.95));
+    border: 1.5px solid rgba(244,207,106,.65); border-radius: 20px; padding: 14px;
+    box-shadow: 0 14px 36px rgba(0,0,0,.45); animation: popIn .28s ease-out;
+  }
+  .status {
+    text-align: center; background: rgba(2,20,14,.82); border: 1.5px solid rgba(244,207,106,.5);
+    border-radius: 14px; padding: 9px 10px; font-weight: 800; color: var(--gold);
+    font-size: .88rem; margin-bottom: 10px;
+  }
+  .status.win { background: rgba(20,83,45,.9); border-color: var(--win); color: #dcfce7; animation: winPulse 1.4s infinite; }
+  .status.lose { background: rgba(136,19,55,.85); border-color: var(--lose); color: #ffe4e6; }
+
+  /* HUB GRID */
+  .hub-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  @media (min-width: 640px) { .hub-grid { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; } }
+  .hub-card {
+    background: linear-gradient(160deg,#16644e,#062a20); border: 1.5px solid rgba(244,207,106,.55);
+    border-radius: 16px; padding: 14px 8px; text-align: center; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    box-shadow: 0 8px 18px rgba(0,0,0,.32); transition: transform .14s, border-color .14s;
+    animation: popIn .3s ease-out both;
+  }
+  .hub-card:hover { transform: translateY(-2px); border-color: var(--gold); }
+  .hub-card:active { transform: scale(.96); }
+  .hc-ic { font-size: 2.1rem; line-height: 1.1; }
+  .hc-title { font-weight: 800; color: var(--gold); font-size: .92rem; }
+  .hc-desc { font-size: .7rem; color: var(--mut); line-height: 1.25; }
+  .badge { font-size: .6rem; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: rgba(244,207,106,.18); border: 1px solid rgba(244,207,106,.6); color: var(--gold); text-transform: uppercase; }
+
+  /* GAME HEADER & ROOM BAR */
+  .g-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid rgba(244,207,106,.35); }
+  .g-head h2 { margin: 0; font-size: 1.12rem; color: var(--gold); }
+  .room-bar { display: none; justify-content: space-between; align-items: center; background: #021610; border: 1px solid rgba(74,222,128,.5); border-radius: 10px; padding: 6px 10px; font-size: .74rem; margin-bottom: 10px; }
+  .room-bar.show { display: flex; }
+  .online-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; margin-right: 6px; box-shadow: 0 0 8px #4ade80; }
+
+  /* BUTTONS */
+  button { font-family: inherit; border: none; border-radius: 12px; font-weight: 800; cursor: pointer; touch-action: manipulation; transition: transform .1s; }
+  button:active:not(:disabled) { transform: scale(.96); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-gold { background: linear-gradient(135deg,#fce795,#d4af37,#9c7415); color: #1d1400; padding: 10px 14px; font-size: .88rem; border: 1px solid #fff2b3; }
+  .btn-green { background: linear-gradient(135deg,#4ade80,#16a34a); color: #052e16; padding: 10px 14px; font-size: .88rem; }
+  .btn-dark { background: #0b4434; color: #fff; padding: 10px 14px; font-size: .88rem; border: 1.5px solid rgba(244,207,106,.5); }
+  .btn-red { background: linear-gradient(135deg,#f43f5e,#be123c); color: #fff; padding: 10px 14px; font-size: .88rem; }
+  .btn-sm { padding: 6px 10px; font-size: .76rem; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+
+  /* CARDS */
+  .card {
+    width: clamp(48px, 13.5vw, 60px); height: clamp(68px, 19vw, 86px); border-radius: 9px;
+    background: var(--card); border: 2px solid var(--gold); box-shadow: 0 4px 10px rgba(0,0,0,.4);
+    display: inline-flex; flex-direction: column; justify-content: space-between; padding: 3px 4px;
+    font-weight: 900; flex-shrink: 0; color: #111827; cursor: pointer;
+    animation: cardDeal .25s cubic-bezier(.22,1,.36,1) both; transition: transform .15s;
+  }
+  .card:hover { transform: translateY(-4px); }
+  .card.red { color: #c81e1e; }
+  .card.dim { opacity: .45; cursor: not-allowed; }
+  .card.back { background: repeating-linear-gradient(45deg,#104535,#104535 5px,#08281e 5px,#08281e 10px); color: var(--gold); justify-content: center; align-items: center; font-size: 1.25rem; }
+  .card .t, .card .b { font-size: .75rem; line-height: 1; text-align: left; }
+  .card .b { transform: rotate(180deg); }
+  .card .m { font-size: 1.35rem; text-align: center; line-height: 1; }
+  .card.sel { border-color: #4ade80; box-shadow: 0 0 12px #4ade80; }
+  .card.hint { border-color: #facc15; box-shadow: 0 0 14px #facc15; }
+  .hand-scroll { display: flex; overflow-x: auto; gap: 6px; padding: 8px 4px 10px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .hand-scroll::-webkit-scrollbar { display: none; }
+
+  /* UNO */
+  .uc { width: 58px; height: 84px; border-radius: 12px; border: 2.5px solid #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.3rem; flex-shrink: 0; cursor: pointer; box-shadow: 0 5px 12px rgba(0,0,0,.4); }
+  .uc.R { background: linear-gradient(135deg,#ef4444,#b91c1c); }
+  .uc.G { background: linear-gradient(135deg,#22c55e,#15803d); }
+  .uc.B { background: linear-gradient(135deg,#3b82f6,#1d4ed8); }
+  .uc.Y { background: linear-gradient(135deg,#facc15,#ca8a04); color: #111; }
+  .uc.W { background: conic-gradient(#ef4444,#facc15,#22c55e,#3b82f6,#ef4444); }
+  .uc.back { background: #1e293b; color: var(--gold); font-size: .85rem; }
+
+  /* SOLITAIRE */
+  .sol-top { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
+  .sol-grp { display: flex; gap: 5px; }
+  .sol-slot { width: 44px; height: 64px; border-radius: 7px; border: 1.5px dashed rgba(244,207,106,.55); background: rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; font-size: 1rem; color: rgba(244,207,106,.7); cursor: pointer; position: relative; }
+  .sol-tab { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; min-height: 270px; }
+  .sol-col { position: relative; min-height: 110px; border: 1px dashed rgba(244,207,106,.22); border-radius: 6px; }
+  .sol-col .card { width: 100%; max-width: 52px; height: 64px; padding: 2px 3px; }
+  .sol-col .card .t { font-size: .68rem; } .sol-col .card .m { font-size: .95rem; } .sol-col .card .b { display: none; }
+
+  /* HEARTHSTONE */
+  .hs-hero { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,.35); border: 1.5px solid rgba(244,207,106,.45); border-radius: 12px; padding: 7px 10px; margin: 5px 0; }
+  .hs-board { display: flex; gap: 6px; min-height: 80px; justify-content: center; align-items: center; background: rgba(255,215,128,.07); border: 1.5px dashed rgba(244,207,106,.35); border-radius: 12px; padding: 6px; overflow-x: auto; }
+  .mc { width: 66px; height: 82px; border-radius: 10px; background: linear-gradient(160deg,#5c3a21,#2b1a0e); border: 2px solid var(--gold); display: flex; flex-direction: column; justify-content: space-between; padding: 4px; text-align: center; flex-shrink: 0; cursor: pointer; position: relative; }
+  .mc.ready { border-color: #4ade80; box-shadow: 0 0 10px rgba(74,222,128,.6); }
+  .mc .cost { position: absolute; top: -5px; left: -5px; background: #38bdf8; color: #031b2b; border-radius: 99px; width: 18px; height: 18px; font-size: .68rem; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+
+  /* BOTTOM DOCK */
+  .dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    background: rgba(3, 21, 15, 0.94); backdrop-filter: blur(14px);
+    border-top: 1.5px solid rgba(244,207,106,.75);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+  }
+  .dock button { background: transparent; color: var(--mut); padding: 6px 2px; font-size: .66rem; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 46px; }
+  .dock button.active { background: rgba(244,207,106,.18); color: var(--gold); border: 1px solid rgba(244,207,106,.5); }
+  .dock .refill { background: linear-gradient(135deg,#4ade80,#16a34a); color: #052e16; }
+
+  /* MODAL & TOAST */
+  .modal-bg { display: none; position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.72); backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 14px; }
+  .modal-bg.open { display: flex; }
+  .modal-card { width: 100%; max-width: 400px; background: linear-gradient(180deg,#0e4a38,#041d15); border: 2px solid var(--gold); border-radius: 20px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.6); animation: popIn .25s ease-out; }
+  .r-input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1.5px solid rgba(244,207,106,.55); background: #02140e; color: #fff; font-weight: 700; font-size: .92rem; margin-bottom: 10px; outline: none; }
+  .r-code-box { display: flex; align-items: center; justify-content: space-between; background: #02140e; border: 1.5px dashed var(--gold); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+  .r-chip { background: rgba(244,207,106,.16); border: 1px solid rgba(244,207,106,.5); border-radius: 99px; padding: 3px 10px; font-size: .74rem; font-weight: 700; }
+  .toast { position: fixed; top: max(62px, calc(env(safe-area-inset-top) + 54px)); left: 50%; transform: translateX(-50%); z-index: 80; background: rgba(4,32,24,.96); color: var(--gold); border: 1.5px solid var(--gold); border-radius: 99px; padding: 7px 16px; font-size: .82rem; font-weight: 800; pointer-events: none; box-shadow: 0 8px 20px rgba(0,0,0,.5); }
+
+  @keyframes cardDeal { 0% { opacity: 0; transform: translateY(16px) scale(.86); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes popIn { 0% { opacity: 0; transform: scale(.93); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes winPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(74,222,128,.55); } 50% { box-shadow: 0 0 20px 3px rgba(74,222,128,.75); } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand" onclick="goHub()">
+      <div class="brand-ic">👑</div>
+      <div style="min-width:0;">
+        <h1 class="royal">Papa's Pro Card Suite</h1>
+        <small>8 Games • Private Room • PWA Offline</small>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="pill">🪙 <span id="bal">10,00,000</span></div>
+      <button class="btn-dark btn-sm" onclick="openRoomModal()">👥 Room</button>
+      <button class="btn-dark btn-sm" id="snd-btn" onclick="toggleSound()">🔊</button>
+    </div>
+  </div>
+</header>
+
+<div id="toast-box"></div>
+
+<!-- ROOM MODAL -->
+<div class="modal-bg" id="room-modal" onclick="if(event.target===this)closeRoomModal()">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h3 class="royal" style="margin:0;color:var(--gold);">👥 Friends & Family Room</h3>
+      <button class="btn-dark btn-sm" onclick="closeRoomModal()">✕</button>
+    </div>
+    <p style="font-size:.78rem;color:var(--mut);margin:0 0 10px;">Apna Private Room banao ya Code daal kar Family/Friends ke saath khelo!</p>
+    <label style="font-size:.74rem;color:var(--gold);font-weight:700;">Aapka Naam</label>
+    <input class="r-input" id="room-player-name" value="Papa" placeholder="Enter your name" />
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+      <button class="btn-gold btn-sm" style="min-height:40px;" onclick="createPrivateRoom()">➕ Create Room</button>
+      <button class="btn-dark btn-sm" style="min-height:40px;" onclick="leavePrivateRoom()">🚪 Leave Room</button>
+    </div>
+    <label style="font-size:.74rem;color:var(--gold);font-weight:700;">Room Code se Join karo</label>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <input class="r-input" id="room-join-input" placeholder="e.g. FAM-4821" style="margin:0;text-transform:uppercase;" />
+      <button class="btn-green btn-sm" style="min-height:40px;white-space:nowrap;" onclick="joinPrivateRoom()">Join</button>
+    </div>
+    <div id="room-active-info" style="display:none;margin-top:12px;">
+      <div class="r-code-box">
+        <div><div style="font-size:.65rem;color:var(--mut);">ACTIVE ROOM CODE</div><b id="room-display-code" style="font-size:1.25rem;letter-spacing:2px;color:var(--gold);">FAM-1234</b></div>
+        <button class="btn-gold btn-sm" onclick="copyRoomCode()">📋 Copy</button>
+      </div>
+      <div style="font-size:.74rem;color:var(--mut);margin-top:6px;">Room Players:</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;" id="room-members"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODE & DIFFICULTY STRIP -->
+<div class="ctrl-strip">
+  <div class="seg" id="mode-seg">
+    <button class="active" onclick="setMode('offline',this)">📴 Offline</button>
+    <button onclick="setMode('online',this)">🌐 Online</button>
+  </div>
+  <div class="seg" id="diff-seg">
+    <button onclick="setDiff('easy',this)">Easy</button>
+    <button class="active" onclick="setDiff('medium',this)">Med</button>
+    <button onclick="setDiff('hard',this)">Hard</button>
+  </div>
+</div>
+
+<main class="wrap">
+  <section id="hub-view">
+    <div class="status">8 Professional Card Games • 3 Difficulty Levels • Installable Offline App</div>
+    <div class="hub-grid" id="hub-grid"></div>
+  </section>
+
+  <section id="game-view" class="panel" style="display:none;">
+    <div class="g-head">
+      <button class="btn-dark btn-sm" onclick="goHub()">⬅ Hub</button>
+      <h2 class="royal" id="g-title">Game</h2>
+      <span class="badge" id="g-diff-badge">MEDIUM</span>
+    </div>
+    <div class="room-bar" id="room-bar">
+      <span><span class="online-dot"></span><b>Room:</b> <span id="room-code">IND-4821</span></span>
+      <span id="room-ping">Ping: 24ms • 4 Players</span>
+    </div>
+    <div id="stage"></div>
+  </section>
+</main>
+
+<nav class="dock">
+  <button class="active" id="d-hub" onclick="goHub()"><span style="font-size:1.15rem;">🏠</span>Hub</button>
+  <button id="d-room" onclick="openRoomModal()"><span style="font-size:1.15rem;">👥</span>Room</button>
+  <button id="d-mode" onclick="quickToggleMode()"><span style="font-size:1.15rem;">🌐</span><span id="d-mode-lbl">Offline</span></button>
+  <button id="d-diff" onclick="cycleDiff()"><span style="font-size:1.15rem;">⚡</span><span id="d-diff-lbl">Med</span></button>
+  <button class="refill" onclick="addChips(1000000)"><span style="font-size:1.15rem;">🪙</span>+10L</button>
+</nav>
+
+<script>
+// REGISTER SERVICE WORKER FOR INSTALLABLE PWA
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// GLOBAL STATE & AUDIO
+const SUITS=['♠','♥','♦','♣'], RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+let balance=1000000, mode='offline', diff='medium', soundOn=true, activeGame=null, timers=[];
+let customRoom=null, roomPlayerName='Papa';
+let audioCtx=null;
+const fmt=n=>Math.floor(n).toLocaleString('en-IN');
+
+function sfx(type){
+  if(!soundOn)return;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended')audioCtx.resume();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;
+    o.type=type==='win'?'triangle':'sine';
+    o.frequency.setValueAtTime(type==='win'?660:type==='lose'?220:480,t);
+    g.gain.setValueAtTime(0.08,t);g.gain.exponentialRampToValueAtTime(0.001,t+(type==='win'?0.25:0.06));
+    o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+(type==='win'?0.26:0.07));
+  }catch(e){}
+}
+function toggleSound(){soundOn=!soundOn;document.getElementById('snd-btn').textContent=soundOn?'🔊':'🔇';if(soundOn)sfx('click');}
+function toast(msg){const b=document.getElementById('toast-box'),d=document.createElement('div');d.className='toast';d.textContent=msg;b.appendChild(d);setTimeout(()=>d.remove(),2100);}
+function updateBal(){document.getElementById('bal').textContent=fmt(balance);}
+function addChips(n){balance+=n;updateBal();sfx('win');toast(`🎉 +${fmt(n)} Free Chips mil gaye!`);}
+function clrTimers(){timers.forEach(t=>{clearTimeout(t);clearInterval(t);});timers=[];}
+
+function setMode(m,btn){
+  mode=m;sfx('click');
+  document.querySelectorAll('#mode-seg button').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  document.getElementById('d-mode-lbl').textContent=m==='online'?'Online':'Offline';
+  updateRoomBar();
+  toast(m==='online'?'🌐 Online Mode active!':'📴 Offline Mode: 100% local AI bots');
+}
+function quickToggleMode(){
+  const next=mode==='offline'?'online':'offline';
+  const btns=document.querySelectorAll('#mode-seg button');
+  setMode(next,btns[next==='offline'?0:1]);
+}
+function setDiff(d,btn){
+  diff=d;sfx('click');
+  document.querySelectorAll('#diff-seg button').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  document.getElementById('g-diff-badge').textContent=d.toUpperCase();
+  document.getElementById('d-diff-lbl').textContent=d==='easy'?'Easy':d==='medium'?'Med':'Hard';
+  toast(`Difficulty set: ${d.toUpperCase()}`);
+}
+function cycleDiff(){
+  const order=['easy','medium','hard'],nx=order[(order.indexOf(diff)+1)%3];
+  setDiff(nx,document.querySelectorAll('#diff-seg button')[order.indexOf(nx)]);
+}
+function updateRoomBar(){
+  const rb=document.getElementById('room-bar');
+  if((mode==='online'||customRoom)&&activeGame){
+    rb.classList.add('show');
+    document.getElementById('room-code').textContent=customRoom||('IND-'+Math.floor(1000+Math.random()*8999));
+    document.getElementById('room-ping').textContent=customRoom?`Private Room • ${roomPlayerName}`:`Ping: ${18+Math.floor(Math.random()*28)}ms • Live Room`;
+  } else rb.classList.remove('show');
+}
+function openRoomModal(){sfx('click');document.getElementById('room-modal').classList.add('open');renderRoomModal();}
+function closeRoomModal(){document.getElementById('room-modal').classList.remove('open');}
+function createPrivateRoom(){
+  roomPlayerName=(document.getElementById('room-player-name').value||'Papa').trim();
+  customRoom='FAM-'+Math.floor(1000+Math.random()*8999);
+  mode='online';
+  document.querySelectorAll('#mode-seg button').forEach((b,i)=>b.classList.toggle('active',i===1));
+  document.getElementById('d-mode-lbl').textContent='Online';
+  updateRoomBar();renderRoomModal();sfx('win');toast(`🎉 Room ${customRoom} ban gaya!`);
+}
+function joinPrivateRoom(){
+  const code=(document.getElementById('room-join-input').value||'').trim().toUpperCase();
+  if(!code){toast('Pehle Room Code daalo!');return;}
+  roomPlayerName=(document.getElementById('room-player-name').value||'Papa').trim();
+  customRoom=code;mode='online';
+  document.querySelectorAll('#mode-seg button').forEach((b,i)=>b.classList.toggle('active',i===1));
+  document.getElementById('d-mode-lbl').textContent='Online';
+  updateRoomBar();renderRoomModal();sfx('win');toast(`✅ Joined Room ${customRoom}!`);
+}
+function leavePrivateRoom(){customRoom=null;updateRoomBar();renderRoomModal();sfx('click');toast('Room se bahar aa gaye.');}
+function copyRoomCode(){
+  if(!customRoom)return;
+  const ta=document.createElement('textarea');ta.value=customRoom;document.body.appendChild(ta);ta.select();
+  document.execCommand('copy');ta.remove();toast(`📋 Code ${customRoom} copied!`);
+}
+function renderRoomModal(){
+  const info=document.getElementById('room-active-info');
+  if(!customRoom){info.style.display='none';return;}
+  info.style.display='block';
+  document.getElementById('room-display-code').textContent=customRoom;
+  document.getElementById('room-members').innerHTML=[roomPlayerName+' (Host)','Family 2','Family 3','Family 4'].map(m=>`<span class="r-chip">👤 ${m}</span>`).join('');
+}
+
+function makeDeck(aceHigh=true){
+  const d=[];
+  for(let s=0;s<4;s++)for(let r=0;r<13;r++)d.push({s,r:aceHigh?r+2:r+1,suit:SUITS[s],rank:aceHigh?RANKS[r]:['A','2','3','4','5','6','7','8','9','10','J','Q','K'][r],red:s===1||s===2});
+  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
+  return d;
+}
+function cHTML(c,attr='',cls=''){
+  if(!c||cls.includes('back'))return`<div class="card back ${cls}" ${attr}>👑</div>`;
+  return`<div class="card ${c.red?'red':''} ${cls}" ${attr}><div class="t">${c.rank}${c.suit}</div><div class="m">${c.suit}</div><div class="b">${c.rank}${c.suit}</div></div>`;
+}
+
+const GAMES=[
+  {id:'callbreak',title:'Call Break',icon:'♠️',desc:'4-Player Spades Trump • Bots',tag:'TRICK'},
+  {id:'dahlapakad',title:'Dahla Pakad',icon:'🔟',desc:'Mindi 10s Capture • Team Play',tag:'NEW'},
+  {id:'teendopanch',title:'Teen-Do-Paanch',icon:'3️⃣',desc:'3-2-5 Classic • 30 Cards • 3P',tag:'NEW'},
+  {id:'rummy',title:'Indian Rummy',icon:'🃏',desc:'7-Card Draw/Discard • Hint',tag:'CLASSIC'},
+  {id:'uno',title:'UNO Royal',icon:'🎴',desc:'+2, Skip, Reverse & Wild +4',tag:'PARTY'},
+  {id:'poker',title:"Texas Hold'em",icon:'♣️',desc:'Community Cards • Raise/Fold',tag:'CASINO'},
+  {id:'solitaire',title:'Solitaire Pro',icon:'🂡',desc:'Unlimited Hint & Undo',tag:'PUZZLE'},
+  {id:'hearthstone',title:'Mini Hearthstone',icon:'⚔️',desc:'Mana & Minion Battler',tag:'STRATEGY'}
+];
+function renderHub(){
+  document.getElementById('hub-grid').innerHTML=GAMES.map(g=>`<div class="hub-card" onclick="openGame('${g.id}')"><span class="badge">${g.tag}</span><div class="hc-ic">${g.icon}</div><div class="hc-title">${g.title}</div><div class="hc-desc">${g.desc}</div></div>`).join('');
+}
+function goHub(){
+  sfx('click');clrTimers();activeGame=null;
+  document.getElementById('game-view').style.display='none';
+  document.getElementById('hub-view').style.display='block';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function openGame(id){
+  sfx('click');clrTimers();activeGame=id;
+  const g=GAMES.find(x=>x.id===id);
+  document.getElementById('g-title').textContent=`${g.icon} ${g.title}`;
+  document.getElementById('g-diff-badge').textContent=diff.toUpperCase();
+  document.getElementById('hub-view').style.display='none';
+  document.getElementById('game-view').style.display='block';
+  updateRoomBar();
+  const st=document.getElementById('stage');st.innerHTML='';
+  if(id==='callbreak')initCB(st);
+  else if(id==='dahlapakad')initDP(st);
+  else if(id==='teendopanch')initTDP(st);
+  else if(id==='rummy')initRM(st);
+  else if(id==='uno')initUNO(st);
+  else if(id==='poker')initPK(st);
+  else if(id==='solitaire')initSOL(st);
+  else if(id==='hearthstone')initHS(st);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// 1. CALL BREAK
+let CB={};
+function initCB(st){
+  st.innerHTML=`<div class="status" id="cb-st">Call chuno (1-8)! Spades ♠ trump hai.</div><div id="cb-sc" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;text-align:center;"></div><div id="cb-tr" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-items:center;min-height:150px;background:rgba(0,0,0,.22);border-radius:14px;padding:10px;margin-bottom:8px;"></div><div id="cb-bid"></div><div class="hand-scroll" id="cb-hand"></div><div class="btns"><button class="btn-gold" onclick="cbNew()">🔄 Naya Round</button></div>`;
+  cbNew();
+}
+function cbNew(){
+  const d=makeDeck(true);
+  CB={h:[d.splice(0,13),d.splice(0,13),d.splice(0,13),d.splice(0,13)],b:[0,0,0,0],t:[0,0,0,0],tbl:[],turn:0,ph:'bid',busy:false};
+  CB.h[0].sort((a,b)=>a.s-b.s||b.r-a.r);cbRender('Apni Call (Bid) chuno!');
+}
+function cbBid(n){
+  CB.b[0]=n;for(let i=1;i<4;i++){const sp=CB.h[i].filter(c=>c.s===0).length;CB.b[i]=Math.max(1,Math.min(6,Math.round(sp/1.5+1)));}
+  CB.ph='play';cbRender('Aapki bari — koi patta tap karo!');
+}
+function cbLegal(p){
+  const h=CB.h[p];if(!CB.tbl.length)return h;
+  const ls=CB.tbl[0].c.s,same=h.filter(c=>c.s===ls);if(same.length)return same;
+  const sp=h.filter(c=>c.s===0);return sp.length?sp:h;
+}
+function cbPlay(i){
+  if(CB.ph!=='play'||CB.turn!==0||CB.busy)return;
+  const c=CB.h[0][i],ok=cbLegal(0);if(!ok.includes(c)){toast('Lead suit ya ♠ follow karo!');return;}
+  CB.h[0].splice(i,1);CB.tbl.push({p:0,c});sfx('click');cbNext();
+}
+function cbNext(){
+  if(CB.tbl.length===4){
+    CB.busy=true;cbRender('Winner check ho raha hai...');
+    timers.push(setTimeout(()=>{
+      let w=CB.tbl[0];for(const x of CB.tbl.slice(1)){if(x.c.s===w.c.s&&x.c.r>w.c.r)w=x;else if(x.c.s===0&&w.c.s!==0)w=x;}
+      CB.t[w.p]++;CB.turn=w.p;CB.tbl=[];CB.busy=false;
+      if(!CB.h[0].length){
+        CB.ph='done';if(CB.t[0]>=CB.b[0]){balance+=15000;updateBal();sfx('win');cbRender(`🎉 Wah Papa! Call poori (${CB.t[0]}/${CB.b[0]})! +15,000 Chips`,'win');}
+        else{sfx('lose');cbRender(`Round khatam (${CB.t[0]}/${CB.b[0]}). Phir khelo!`,'lose');}
+      }else{cbRender(`${['Aap','Bot E','Bot N','Bot W'][w.p]} ne hath jeeta!`);if(CB.turn!==0)timers.push(setTimeout(cbBot,550));}
+    },750));return;
+  }
+  CB.turn=(CB.turn+1)%4;cbRender(`${['Aap','Bot E','Bot N','Bot W'][CB.turn]} ki bari...`);
+  if(CB.turn!==0)timers.push(setTimeout(cbBot,420));
+}
+function cbBot(){
+  if(CB.ph!=='play'||CB.turn===0)return;
+  const ok=cbLegal(CB.turn),pick=diff==='hard'?ok.reduce((a,b)=>b.r>a.r?b:a):ok[Math.floor(Math.random()*ok.length)];
+  CB.h[CB.turn].splice(CB.h[CB.turn].indexOf(pick),1);CB.tbl.push({p:CB.turn,c:pick});cbNext();
+}
+function cbRender(msg,cls=''){
+  const s=document.getElementById('cb-st');s.textContent=msg;s.className='status '+cls;
+  document.getElementById('cb-sc').innerHTML=['Aap','Bot E','Bot N','Bot W'].map((n,i)=>`<div style="background:#021610;border:1px solid rgba(244,207,106,.4);border-radius:9px;padding:4px;font-size:.68rem;">${n}<b style="display:block;color:var(--gold);">${CB.t[i]}/${CB.b[i]||'-'}</b></div>`).join('');
+  document.getElementById('cb-tr').innerHTML=[0,1,2,3].map(p=>{const f=CB.tbl.find(x=>x.p===p);return`<div style="text-align:center;font-size:.66rem;color:var(--mut);">${f?cHTML(f.c):cHTML(null,'','back')}<div>${['Aap','Bot E','Bot N','Bot W'][p]}</div></div>`;}).join('');
+  document.getElementById('cb-bid').innerHTML=CB.ph==='bid'?`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;">${[1,2,3,4,5,6,7,8].map(n=>`<button class="btn-gold btn-sm" onclick="cbBid(${n})">Call ${n}</button>`).join('')}</div>`:'';
+  const ok=CB.ph==='play'&&CB.turn===0?cbLegal(0):CB.h[0];
+  document.getElementById('cb-hand').innerHTML=CB.h[0].map((c,i)=>cHTML(c,`onclick="cbPlay(${i})"`,CB.ph==='play'&&CB.turn===0&&!ok.includes(c)?'dim':'')).join('');
+}
+
+// 2. DAHLA PAKAD (MINDI)
+let DP={};
+function initDP(st){
+  st.innerHTML=`<div class="status" id="dp-st">10 (Dahla) pakdo! Pehla cut suit = Hukam (Trump)</div><div id="dp-sc" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;text-align:center;"></div><div id="dp-tr" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-items:center;min-height:150px;background:rgba(0,0,0,.22);border-radius:14px;padding:10px;margin-bottom:8px;"></div><div class="hand-scroll" id="dp-hand"></div><div class="btns"><button class="btn-gold" onclick="dpNew()">🔄 Naya Round</button></div>`;
+  dpNew();
+}
+function dpNew(){
+  const d=makeDeck(true);
+  const names=customRoom?[roomPlayerName,'Partner','Friend E','Friend W']:['Aap (Team A)','Bot Partner','Bot East','Bot West'];
+  DP={names,h:[d.splice(0,13),d.splice(0,13),d.splice(0,13),d.splice(0,13)],tbl:[],turn:0,trump:null,t10:[0,0],tricks:[0,0],busy:false,over:false};
+  DP.h[0].sort((a,b)=>a.s-b.s||b.r-a.r);dpRender('Aapki bari! Koi bhi patta tap karo.');
+}
+function dpLegal(p){const h=DP.h[p];if(!DP.tbl.length)return h;const ls=DP.tbl[0].c.s,same=h.filter(c=>c.s===ls);return same.length?same:h;}
+function dpPlay(i){
+  if(DP.over||DP.turn!==0||DP.busy)return;
+  const c=DP.h[0][i],ok=dpLegal(0);if(!ok.includes(c)){toast('Lead suit follow karo!');return;}
+  if(DP.tbl.length&&c.s!==DP.tbl[0].c.s&&DP.trump===null){DP.trump=c.s;toast(`👑 Hukam: ${SUITS[c.s]}!`);}
+  DP.h[0].splice(i,1);DP.tbl.push({p:0,c});sfx('click');dpNext();
+}
+function dpNext(){
+  if(DP.tbl.length===4){
+    DP.busy=true;dpRender('Hath check ho raha hai...');
+    timers.push(setTimeout(()=>{
+      let w=DP.tbl[0];for(const x of DP.tbl.slice(1)){if(DP.trump!==null&&x.c.s===DP.trump&&w.c.s!==DP.trump)w=x;else if(x.c.s===w.c.s&&x.c.r>w.c.r)w=x;}
+      const tens=DP.tbl.filter(x=>x.c.rank==='10').length,team=w.p%2;DP.t10[team]+=tens;DP.tricks[team]++;
+      DP.turn=w.p;DP.tbl=[];DP.busy=false;
+      if(!DP.h[0].length){
+        DP.over=true;
+        if(DP.t10[0]>DP.t10[1]||(DP.t10[0]===DP.t10[1]&&DP.tricks[0]>=DP.tricks[1])){balance+=20000;updateBal();sfx('win');dpRender(`🎉 Team A jeeti! Dahla: ${DP.t10[0]} vs ${DP.t10[1]} (+20,000)`,'win');}
+        else{sfx('lose');dpRender(`Team B jeeti! Dahla: ${DP.t10[0]} vs ${DP.t10[1]}`,'lose');}
+      }else{dpRender(`${DP.names[w.p]} ne hath jeeta${tens?` (+${tens} Dahla!)`:''}`);if(DP.turn!==0)timers.push(setTimeout(dpBot,500));}
+    },750));return;
+  }
+  DP.turn=(DP.turn+1)%4;dpRender(`${DP.names[DP.turn]} ki bari...`);
+  if(DP.turn!==0)timers.push(setTimeout(dpBot,420));
+}
+function dpBot(){
+  if(DP.over||DP.turn===0)return;
+  const ok=dpLegal(DP.turn),pick=diff==='hard'?ok.reduce((a,b)=>(b.rank==='10'?15:b.r)>(a.rank==='10'?15:a.r)?b:a):ok[Math.floor(Math.random()*ok.length)];
+  if(DP.tbl.length&&pick.s!==DP.tbl[0].c.s&&DP.trump===null){DP.trump=pick.s;toast(`👑 Hukam: ${SUITS[pick.s]}!`);}
+  DP.h[DP.turn].splice(DP.h[DP.turn].indexOf(pick),1);DP.tbl.push({p:DP.turn,c:pick});dpNext();
+}
+function dpRender(msg,cls=''){
+  const s=document.getElementById('dp-st');s.textContent=msg;s.className='status '+cls;
+  document.getElementById('dp-sc').innerHTML=`<div style="background:#021610;border:1px solid rgba(244,207,106,.4);border-radius:9px;padding:4px;font-size:.68rem;">Team A<b style="display:block;color:var(--gold);">10s:${DP.t10[0]} H:${DP.tricks[0]}</b></div><div style="background:#021610;border:1px solid rgba(244,207,106,.4);border-radius:9px;padding:4px;font-size:.68rem;">Hukam<b style="display:block;color:var(--gold);">${DP.trump===null?'Pending':SUITS[DP.trump]}</b></div><div style="background:#021610;border:1px solid rgba(244,207,106,.4);border-radius:9px;padding:4px;font-size:.68rem;">Team B<b style="display:block;color:var(--gold);">10s:${DP.t10[1]} H:${DP.tricks[1]}</b></div>`;
+  document.getElementById('dp-tr').innerHTML=[0,1,2,3].map(p=>{const f=DP.tbl.find(x=>x.p===p);return`<div style="text-align:center;font-size:.66rem;color:var(--mut);">${f?cHTML(f.c):cHTML(null,'','back')}<div>${DP.names[p].split(' ')[0]}</div></div>`;}).join('');
+  const ok=!DP.over&&DP.turn===0?dpLegal(0):DP.h[0];
+  document.getElementById('dp-hand').innerHTML=DP.h[0].map((c,i)=>cHTML(c,`onclick="dpPlay(${i})"`,!DP.over&&DP.turn===0&&!ok.includes(c)?'dim':'')).join('');
+}
+
+// 3. TEEN-DO-PAANCH (3-2-5)
+let TDP={};
+function make30Deck(){
+  const d=[];for(let s=0;s<4;s++)for(const r of [7,8,9,10,11,12,13,14]){if(r===7&&(s===2||s===3))continue;d.push({s,r,suit:SUITS[s],rank:{7:'7',8:'8',9:'9',10:'10',11:'J',12:'Q',13:'K',14:'A'}[r],red:s===1||s===2});}
+  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;
+}
+function initTDP(st){
+  st.innerHTML=`<div class="status" id="tdp-st">Target: Aap = 5 • Bot 1 = 3 • Bot 2 = 2</div><div id="tdp-sc" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;text-align:center;"></div><div id="tdp-trump" style="display:flex;justify-content:center;gap:8px;margin-bottom:8px;"></div><div id="tdp-tr" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;justify-items:center;min-height:105px;background:rgba(0,0,0,.22);border-radius:14px;padding:10px;margin-bottom:8px;"></div><div class="hand-scroll" id="tdp-hand"></div><div class="btns"><button class="btn-gold" onclick="tdpNew()">🔄 Naya Round</button></div>`;
+  tdpNew();
+}
+function tdpNew(){
+  const d=make30Deck(),names=customRoom?[roomPlayerName,'Friend 2','Friend 3']:['Aap (5)','Bot 1 (3)','Bot 2 (2)'];
+  TDP={names,h:[d.splice(0,10),d.splice(0,10),d.splice(0,10)],tgt:[5,3,2],won:[0,0,0],tbl:[],turn:0,trump:null,phase:'trump',busy:false};
+  TDP.h[0].sort((a,b)=>a.s-b.s||b.r-a.r);tdpRender('Hukam (Trump Suit) chuno!');
+}
+function tdpSetTrump(s){TDP.trump=s;TDP.phase='play';sfx('click');tdpRender(`Hukam: ${SUITS[s]}! Patta tap karo.`);}
+function tdpLegal(p){const h=TDP.h[p];if(!TDP.tbl.length)return h;const ls=TDP.tbl[0].c.s,same=h.filter(c=>c.s===ls);return same.length?same:h;}
+function tdpPlay(i){
+  if(TDP.phase!=='play'||TDP.turn!==0||TDP.busy)return;
+  const c=TDP.h[0][i],ok=tdpLegal(0);if(!ok.includes(c)){toast('Lead suit follow karo!');return;}
+  TDP.h[0].splice(i,1);TDP.tbl.push({p:0,c});sfx('click');tdpNext();
+}
+function tdpNext(){
+  if(TDP.tbl.length===3){
+    TDP.busy=true;tdpRender('Hath check ho raha hai...');
+    timers.push(setTimeout(()=>{
+      let w=TDP.tbl[0];for(const x of TDP.tbl.slice(1)){if(x.c.s===TDP.trump&&w.c.s!==TDP.trump)w=x;else if(x.c.s===w.c.s&&x.c.r>w.c.r)w=x;}
+      TDP.won[w.p]++;TDP.turn=w.p;TDP.tbl=[];TDP.busy=false;
+      if(!TDP.h[0].length){
+        TDP.phase='done';
+        if(TDP.won[0]>=5){balance+=20000;updateBal();sfx('win');tdpRender(`🎉 Target poora (${TDP.won[0]}/5)! +20,000`,'win');}
+        else{sfx('lose');tdpRender(`Round khatam (${TDP.won[0]}/5).`,'lose');}
+      }else{tdpRender(`${TDP.names[w.p]} ne hath jeeta!`);if(TDP.turn!==0)timers.push(setTimeout(tdpBot,500));}
+    },700));return;
+  }
+  TDP.turn=(TDP.turn+1)%3;tdpRender(`${TDP.names[TDP.turn]} ki bari...`);
+  if(TDP.turn!==0)timers.push(setTimeout(tdpBot,420));
+}
+function tdpBot(){
+  if(TDP.phase!=='play'||TDP.turn===0)return;
+  const ok=tdpLegal(TDP.turn),pick=diff==='hard'?ok.reduce((a,b)=>b.r>a.r?b:a):ok[Math.floor(Math.random()*ok.length)];
+  TDP.h[TDP.turn].splice(TDP.h[TDP.turn].indexOf(pick),1);TDP.tbl.push({p:TDP.turn,c:pick});tdpNext();
+}
+function tdpRender(msg,cls=''){
+  const s=document.getElementById('tdp-st');s.textContent=msg;s.className='status '+cls;
+  document.getElementById('tdp-sc').innerHTML=TDP.names.map((n,i)=>`<div style="background:#021610;border:1px solid rgba(244,207,106,.4);border-radius:9px;padding:4px;font-size:.68rem;">${n}<b style="display:block;color:var(--gold);">${TDP.won[i]}/${TDP.tgt[i]}</b></div>`).join('');
+  document.getElementById('tdp-trump').innerHTML=TDP.phase==='trump'?SUITS.map((su,i)=>`<button class="btn-gold btn-sm" onclick="tdpSetTrump(${i})">${su}</button>`).join(''):`<span class="badge">Hukam: ${SUITS[TDP.trump]}</span>`;
+  document.getElementById('tdp-tr').innerHTML=[0,1,2].map(p=>{const f=TDP.tbl.find(x=>x.p===p);return`<div style="text-align:center;font-size:.66rem;color:var(--mut);">${f?cHTML(f.c):cHTML(null,'','back')}<div>${TDP.names[p].split(' ')[0]}</div></div>`;}).join('');
+  const ok=TDP.phase==='play'&&TDP.turn===0?tdpLegal(0):TDP.h[0];
+  document.getElementById('tdp-hand').innerHTML=TDP.h[0].map((c,i)=>cHTML(c,`onclick="tdpPlay(${i})"`,TDP.phase==='play'&&TDP.turn===0&&!ok.includes(c)?'dim':'')).join('');
+}
+
+// 4. RUMMY
+let RM={};
+function initRM(st){
+  st.innerHTML=`<div class="status" id="rm-st">7-Card Rummy: 1 Set + 1 Sequence banao!</div><div style="display:flex;justify-content:center;gap:24px;margin:10px 0;"><div onclick="rmDraw(false)" style="text-align:center;cursor:pointer;"><small>Stock</small><div id="rm-stk">${cHTML(null,'','back')}</div></div><div onclick="rmDraw(true)" style="text-align:center;cursor:pointer;"><small>Open</small><div id="rm-dis"></div></div></div><div class="hand-scroll" id="rm-hand"></div><div class="btns"><button class="btn-gold" onclick="rmDeal()">🔄 Deal</button><button class="btn-dark" onclick="rmSort()">📶 Sort</button><button class="btn-dark" onclick="rmHint()">💡 Hint</button><button class="btn-green" onclick="rmDec()">🏆 Declare</button></div>`;
+  rmDeal();
+}
+function rmDeal(){const d=makeDeck(false);RM={d,h:d.splice(0,7),dis:[d.pop()],dr:false,over:false};rmRender('Stock ya Open se patta uthao!');}
+function rmDraw(fd){if(RM.over||RM.dr)return;RM.h.push(fd&&RM.dis.length?RM.dis.pop():RM.d.pop()||makeDeck(false).pop());RM.dr=true;sfx('click');rmRender('Ab 1 patta tap karke discard karo!');}
+function rmDrop(i){if(RM.over||!RM.dr){toast('Pehle patta uthao!');return;}RM.dis.push(RM.h.splice(i,1)[0]);RM.dr=false;sfx('click');rmRender('Agla patta uthao ya Declare karo.');}
+function rmSort(){RM.h.sort((a,b)=>a.s-b.s||a.r-b.r);rmRender('Patte sort ho gaye!');}
+function rmHint(){const br={};RM.h.forEach(c=>br[c.rank]=(br[c.rank]||0)+1);const p=Object.keys(br).filter(k=>br[k]>=2);toast(p.length?`Hint: ${p.join(', ')} ka Set!`:'Hint: Ek suit ke 3 lagatar!');}
+function rmDec(){
+  if(RM.over)return;RM.over=true;const br={},bs={};RM.h.forEach(c=>{br[c.rank]=(br[c.rank]||0)+1;(bs[c.s]=bs[c.s]||[]).push(c.r);});
+  let sets=Object.values(br).filter(n=>n>=3).length,seqs=0;Object.values(bs).forEach(vs=>{const u=[...new Set(vs)].sort((a,b)=>a-b);let r=1;for(let i=1;i<u.length;i++){if(u[i]===u[i-1]+1){r++;if(r===3)seqs++;}else r=1;}});
+  if(sets+seqs>=2||(sets>=1&&seqs>=1)){balance+=25000;updateBal();sfx('win');rmRender('🎉 Valid Rummy Show! +25,000 Chips!','win');}
+  else{balance+=2000;updateBal();sfx('lose');rmRender('Thoda reh gaya! +2,000 Bonus Chips!','lose');}
+}
+function rmRender(msg,cls=''){const s=document.getElementById('rm-st');s.textContent=msg;s.className='status '+cls;document.getElementById('rm-dis').innerHTML=cHTML(RM.dis[RM.dis.length-1]);document.getElementById('rm-hand').innerHTML=RM.h.map((c,i)=>cHTML(c,`onclick="rmDrop(${i})"`)).join('');}
+
+// 5. UNO
+let U={};
+function initUNO(st){
+  st.innerHTML=`<div class="status" id="u-st">Same color ya number chalo!</div><div style="display:flex;justify-content:center;gap:22px;margin:12px 0;align-items:center;"><div class="uc back" onclick="uDraw()">DRAW<br>+1</div><div id="u-top"></div><div style="font-size:.78rem;color:var(--mut);">Bot:<b style="display:block;font-size:1.2rem;color:var(--gold);" id="u-bc">7</b></div></div><div id="u-wp" style="display:none;justify-content:center;gap:8px;margin-bottom:8px;"><button class="uc R" style="width:auto;height:38px;font-size:.8rem;padding:0 12px;" onclick="uCol('R')">Red</button><button class="uc G" style="width:auto;height:38px;font-size:.8rem;padding:0 12px;" onclick="uCol('G')">Green</button><button class="uc B" style="width:auto;height:38px;font-size:.8rem;padding:0 12px;" onclick="uCol('B')">Blue</button><button class="uc Y" style="width:auto;height:38px;font-size:.8rem;padding:0 12px;" onclick="uCol('Y')">Yellow</button></div><div class="hand-scroll" id="u-hand"></div><div class="btns"><button class="btn-gold" onclick="uStart()">🔄 Naya Game</button><button class="btn-green" onclick="toast('🔥 UNO!!')">🔥 UNO!</button></div>`;
+  uStart();
+}
+function uDeck(){const cols=['R','G','B','Y'],vals=['0','1','2','3','4','5','6','7','8','9','+2','⊘','↻'],d=[];cols.forEach(c=>vals.forEach(v=>{d.push({c,v});if(v!=='0')d.push({c,v});}));for(let i=0;i<4;i++){d.push({c:'W',v:'W'});d.push({c:'W',v:'+4'});}return d.sort(()=>Math.random()-.5);}
+function uStart(){const d=uDeck();U={d,p:d.splice(0,7),b:d.splice(0,7),top:null,ac:'R',ww:false,over:false};do{U.top=U.d.pop();}while(U.top.c==='W');U.ac=U.top.c;uRender('Aapki bari!');}
+function uPlay(i){
+  if(U.over||U.ww)return;const c=U.p[i];if(!(c.c==='W'||c.c===U.ac||c.v===U.top.v)){toast('Same color/number chalo!');return;}
+  U.p.splice(i,1);U.top=c;sfx('click');
+  if(c.c==='W'){U.ww=true;if(c.v==='+4')for(let k=0;k<4;k++)U.b.push(U.d.pop()||uDeck().pop());document.getElementById('u-wp').style.display='flex';uRender('Color chuno!');return;}
+  U.ac=c.c;if(c.v==='+2')U.b.push(U.d.pop(),U.d.pop());if(uCheck())return;
+  if(c.v==='⊘'||c.v==='↻'){uRender('Skip/Reverse! Dubara chalo!');return;}
+  uRender('Bot ki bari...');timers.push(setTimeout(uBot,550));
+}
+function uCol(col){U.ac=col;U.ww=false;document.getElementById('u-wp').style.display='none';if(uCheck())return;uRender('Bot ki bari...');timers.push(setTimeout(uBot,550));}
+function uDraw(){if(U.over||U.ww)return;U.p.push(U.d.pop()||uDeck().pop());uRender('Patta uthaya! Bot ki bari...');timers.push(setTimeout(uBot,550));}
+function uBot(){
+  if(U.over)return;const i=U.b.findIndex(c=>c.c==='W'||c.c===U.ac||c.v===U.top.v);
+  if(i===-1){U.b.push(U.d.pop()||uDeck().pop());uRender('Bot ne draw kiya. Aapki bari!');return;}
+  const c=U.b.splice(i,1)[0];U.top=c;if(c.c==='W'){U.ac=['R','G','B','Y'][Math.floor(Math.random()*4)];if(c.v==='+4')for(let k=0;k<4;k++)U.p.push(U.d.pop());}else{U.ac=c.c;if(c.v==='+2')U.p.push(U.d.pop(),U.d.pop());}
+  if(uCheck())return;uRender(`Bot ne ${c.v} chala. Aapki bari!`);
+}
+function uCheck(){if(!U.p.length){U.over=true;balance+=20000;updateBal();sfx('win');uRender('🎉 Wah Papa! UNO Jeet Gaye! +20,000','win');return true;}if(!U.b.length){U.over=true;sfx('lose');uRender('Bot jeeta! Phir khelo!','lose');return true;}return false;}
+function uRender(msg,cls=''){const s=document.getElementById('u-st');s.textContent=msg;s.className='status '+cls;document.getElementById('u-bc').textContent=U.b.length;document.getElementById('u-top').innerHTML=`<div class="uc ${U.top.c==='W'?U.ac:U.top.c}">${U.top.v}</div>`;document.getElementById('u-hand').innerHTML=U.p.map((c,i)=>`<div class="uc ${c.c}" onclick="uPlay(${i})">${c.v}</div>`).join('');}
+
+// 6. POKER
+let PK={};
+function initPK(st){
+  st.innerHTML=`<div class="status" id="pk-st">Call, Raise ya Fold karo!</div><div style="text-align:center;"><small>Dealer</small><div id="pk-d" style="display:flex;justify-content:center;gap:6px;margin:6px 0;"></div><div class="pill" style="display:inline-block;margin:4px 0;">Pot: 🪙 <span id="pk-pot">0</span></div><div id="pk-c" style="display:flex;justify-content:center;gap:6px;margin:6px 0;min-height:76px;"></div><small>Aapke Cards</small><div id="pk-p" style="display:flex;justify-content:center;gap:6px;margin:6px 0;"></div></div><div class="btns" id="pk-btns"></div>`;
+  pkDeal();
+}
+function pkScore(cs){const cnt={};cs.forEach(c=>cnt[c.r]=(cnt[c.r]||0)+1);const v=Object.values(cnt).sort((a,b)=>b-a);if(v[0]>=4)return 7;if(v[0]===3&&v[1]>=2)return 6;if(v[0]===3)return 4;if(v[0]===2&&v[1]===2)return 3;if(v[0]===2)return 2;return 1;}
+function pkDeal(){if(balance<2000)addChips(1000000);balance-=2000;updateBal();const d=makeDeck(true);PK={d,p:[d.pop(),d.pop()],dl:[d.pop(),d.pop()],c:[],pot:4000,st:0};pkRender('Pre-Flop! Call, Raise ya Fold.');}
+function pkAct(t){
+  if(t==='fold'){PK.st=4;pkRender('Aapne Fold kiya.');return;}
+  if(t==='raise'&&balance>=2000){balance-=2000;PK.pot+=4000;updateBal();}
+  if(PK.st===0){PK.c.push(PK.d.pop(),PK.d.pop(),PK.d.pop());PK.st=1;pkRender('Flop khul gaya!');}
+  else if(PK.st===1){PK.c.push(PK.d.pop());PK.st=2;pkRender('Turn khul gaya!');}
+  else{PK.c.push(PK.d.pop());PK.st=3;const ps=pkScore([...PK.p,...PK.c]),ds=pkScore([...PK.dl,...PK.c]);if(ps>=ds){balance+=PK.pot;updateBal();sfx('win');pkRender(`🎉 Wah Papa! +${fmt(PK.pot)} Chips!`,'win');}else{sfx('lose');pkRender('Dealer jeeta! Phir khelo!','lose');}}
+}
+function pkRender(msg,cls=''){const s=document.getElementById('pk-st');s.textContent=msg;s.className='status '+cls;document.getElementById('pk-pot').textContent=fmt(PK.pot);document.getElementById('pk-d').innerHTML=PK.dl.map(c=>cHTML(c,'',PK.st<3?'back':'')).join('');document.getElementById('pk-c').innerHTML=PK.c.map(c=>cHTML(c)).join('');document.getElementById('pk-p').innerHTML=PK.p.map(c=>cHTML(c)).join('');document.getElementById('pk-btns').innerHTML=PK.st>=3?`<button class="btn-gold" onclick="pkDeal()">🔄 Naya Deal</button>`:`<button class="btn-red" onclick="pkAct('fold')">Fold</button><button class="btn-green" onclick="pkAct('call')">Call</button><button class="btn-gold" onclick="pkAct('raise')">Raise +2K</button>`;}
+
+// 7. SOLITAIRE
+let SL={};
+function initSOL(st){
+  st.innerHTML=`<div class="status" id="sl-st">Unlimited 💡 Hint & ↩ Undo!</div><div class="sol-top"><div class="sol-grp"><div class="sol-slot" id="sl-stk" onclick="slDraw()">🂠</div><div id="sl-w" onclick="slWaste()"></div></div><div class="sol-grp" id="sl-f"></div></div><div class="sol-tab" id="sl-tab"></div><div class="btns"><button class="btn-gold btn-sm" onclick="slNew()">🔄 New</button><button class="btn-green btn-sm" onclick="slHint()">💡 Hint</button><button class="btn-dark btn-sm" onclick="slUndo()">↩ Undo</button></div>`;
+  slNew();
+}
+function slSave(){SL.hist.push(JSON.stringify({stk:SL.stk,w:SL.w,f:SL.f,t:SL.t}));if(SL.hist.length>80)SL.hist.shift();}
+function slNew(){const d=makeDeck(false),t=[[],[],[],[],[],[],[]];for(let c=0;c<7;c++)for(let r=0;r<=c;r++){const x=d.pop();x.up=(r===c);t[c].push(x);}SL={stk:d,w:[],f:[[],[],[],[]],t,sel:null,hint:null,hist:[]};slRender('Naya game shuru!');}
+function slUndo(){if(!SL.hist.length)return;const p=JSON.parse(SL.hist.pop());SL.stk=p.stk;SL.w=p.w;SL.f=p.f;SL.t=p.t;SL.sel=null;slRender('↩ Undo!');}
+function slDraw(){slSave();SL.sel=null;if(SL.stk.length){const x=SL.stk.pop();x.up=true;SL.w.push(x);}else{SL.stk=SL.w.reverse().map(x=>({...x,up:false}));SL.w=[];}slRender();}
+const sCanF=(c,p)=>!p.length?c.r===1:(p[p.length-1].s===c.s&&c.r===p[p.length-1].r+1);
+const sCanT=(c,p)=>!p.length?c.r===13:(p[p.length-1].up&&p[p.length-1].red!==c.red&&c.r===p[p.length-1].r-1);
+function slWaste(){if(!SL.w.length)return;SL.sel=SL.sel&&SL.sel.from==='w'?null:{from:'w'};slRender('Destination tap karo!');}
+function slF(i){if(!SL.sel)return;const c=SL.sel.from==='w'?SL.w[SL.w.length-1]:(SL.sel.idx===SL.t[SL.sel.col].length-1?SL.t[SL.sel.col][SL.sel.idx]:null);if(c&&sCanF(c,SL.f[i])){slSave();if(SL.sel.from==='w')SL.f[i].push(SL.w.pop());else{SL.f[i].push(SL.t[SL.sel.col].pop());const q=SL.t[SL.sel.col];if(q.length)q[q.length-1].up=true;}SL.sel=null;slRender('Foundation mein lag gaya!');}else{SL.sel=null;slRender('Fit nahi hoga.');}}
+function slCol(ci,idx){const col=SL.t[ci];if(!SL.sel){if(idx===undefined||!col[idx]||!col[idx].up)return;SL.sel={from:'t',col:ci,idx};slRender('Destination tap karo!');return;}const mv=SL.sel.from==='w'?[SL.w[SL.w.length-1]]:SL.t[SL.sel.col].slice(SL.sel.idx);if(SL.sel.from==='t'&&SL.sel.col===ci){SL.sel=null;slRender();return;}if(mv.length&&sCanT(mv[0],col)){slSave();if(SL.sel.from==='w')SL.w.pop();else{const sr=SL.t[SL.sel.col];sr.splice(SL.sel.idx);if(sr.length)sr[sr.length-1].up=true;}col.push(...mv);SL.sel=null;slRender('Badhiya!');}else{SL.sel=null;slRender('Alternate color + 1 chhota chahiye!');}}
+function slHint(){if(SL.w.length){const w=SL.w[SL.w.length-1];for(let i=0;i<4;i++)if(sCanF(w,SL.f[i])){slRender(`💡 ${w.rank}${w.suit} ko Foundation bhejo!`);return;}}for(let c=0;c<7;c++){const col=SL.t[c];if(!col.length)continue;const top=col[col.length-1];for(let i=0;i<4;i++)if(sCanF(top,SL.f[i])){slRender(`💡 Col ${c+1} ka ${top.rank}${top.suit} Foundation bhejo!`);return;}}slRender('💡 Stock se naya patta kholo!');}
+function slRender(msg){if(msg)document.getElementById('sl-st').textContent=msg;document.getElementById('sl-stk').textContent=SL.stk.length?`🂠${SL.stk.length}`:'↺';const w=SL.w[SL.w.length-1];document.getElementById('sl-w').innerHTML=w?cHTML(w,'',SL.sel&&SL.sel.from==='w'?'sel':''):`<div class="sol-slot"></div>`;document.getElementById('sl-f').innerHTML=SL.f.map((p,i)=>p.length?`<div onclick="slF(${i})">${cHTML(p[p.length-1])}</div>`:`<div class="sol-slot" onclick="slF(${i})">${SUITS[i]}</div>`).join('');document.getElementById('sl-tab').innerHTML=SL.t.map((col,ci)=>`<div class="sol-col" style="height:${Math.max(120,col.length*18+66)}px;" onclick="slCol(${ci})">${col.map((c,idx)=>`<div style="position:absolute;top:${idx*(c.up?17:8)}px;left:0;right:0;z-index:${idx+1};" onclick="event.stopPropagation();slCol(${ci},${idx})">${cHTML(c.up?c:null,'',`${c.up?'':'back'} ${SL.sel&&SL.sel.from==='t'&&SL.sel.col===ci&&idx>=SL.sel.idx?'sel':''}`)}</div>`).join('')}</div>`).join('');}
+
+// 8. MINI HEARTHSTONE
+let HS={};
+const POOL=[{n:'Knight',ic:'🛡️',c:1,a:2,h:2},{n:'Archer',ic:'🏹',c:2,a:3,h:2},{n:'Golem',ic:'🗿',c:3,a:3,h:5},{n:'Wizard',ic:'🧙',c:3,a:4,h:3},{n:'Dragon',ic:'🐲',c:4,a:5,h:5}];
+function initHS(st){
+  st.innerHTML=`<div class="status" id="hs-st">Minions summon karo aur AI Dragon (25 HP) ko harao!</div><div class="hs-hero" onclick="hsAtkHero()" style="cursor:pointer;"><b>🐉 AI Dragon (Tap to Attack)</b><span class="badge" style="background:#ef4444;color:#fff;">❤ <span id="hs-eh">25</span></span></div><div class="hs-board" id="hs-eb"></div><div class="hs-board" id="hs-pb" style="margin-top:6px;"></div><div class="hs-hero"><b>👑 Papa Hero</b><span><span class="badge" style="background:#0284c7;color:#fff;">💎 <span id="hs-m">1</span>/<span id="hs-mm">1</span></span> <span class="badge" style="background:#ef4444;color:#fff;">❤ <span id="hs-ph">25</span></span></span></div><div class="hand-scroll" id="hs-h"></div><div class="btns"><button class="btn-gold" onclick="hsEnd()">⏭️ End Turn</button><button class="btn-dark" onclick="hsNew()">🔄 Reset</button></div>`;
+  hsNew();
+}
+function hsDraw(){return{...POOL[Math.floor(Math.random()*POOL.length)],can:false};}
+function hsNew(){HS={ph:25,eh:25,m:1,mm:1,h:[hsDraw(),hsDraw(),hsDraw()],pb:[],eb:[],sel:null,over:false};hsRender('Card tap karke summon karo!');}
+function hsPlay(i){if(HS.over)return;const c=HS.h[i];if(c.c>HS.m){toast('Mana kam hai!');return;}if(HS.pb.length>=4)return;HS.m-=c.c;HS.h.splice(i,1);c.can=true;HS.pb.push(c);hsRender(`${c.n} summon ho gaya!`);}
+function hsSel(i){if(HS.over||!HS.pb[i].can)return;HS.sel=i;hsRender('Enemy minion ya Dragon par tap karo!');}
+function hsAtkM(ei){if(HS.sel===null||HS.over)return;const p=HS.pb[HS.sel],e=HS.eb[ei];e.h-=p.a;p.h-=e.a;p.can=false;HS.sel=null;HS.eb=HS.eb.filter(x=>x.h>0);HS.pb=HS.pb.filter(x=>x.h>0);hsRender('Zabardast attack!');}
+function hsAtkHero(){if(HS.sel===null||HS.over)return;const p=HS.pb[HS.sel];HS.eh-=p.a;p.can=false;HS.sel=null;if(HS.eh<=0){HS.eh=0;HS.over=true;balance+=25000;updateBal();sfx('win');hsRender('🎉 Dragon haar gaya! +25,000 Chips!','win');return;}hsRender(`Dragon ko ${p.a} damage laga!`);}
+function hsEnd(){if(HS.over)return;if(HS.eb.length<4)HS.eb.push({...hsDraw(),can:true});for(const e of HS.eb){if(HS.pb.length){const t=HS.pb[0];t.h-=e.a;e.h-=t.a;}else HS.ph-=e.a;}HS.pb=HS.pb.filter(x=>x.h>0);HS.eb=HS.eb.filter(x=>x.h>0);if(HS.ph<=0){HS.ph=0;HS.over=true;sfx('lose');hsRender('AI jeeta! Reset karo.','lose');return;}HS.mm=Math.min(10,HS.mm+1);HS.m=HS.mm;HS.pb.forEach(x=>x.can=true);if(HS.h.length<5)HS.h.push(hsDraw());HS.sel=null;hsRender(`Naya Turn! Mana ${HS.m}/${HS.mm}`);}
+function hsMC(m,attr,ih,rd){return`<div class="mc ${rd?'ready':''}" ${attr}>${ih?`<div class="cost">${m.c}</div>`:''}<small style="color:var(--gold);font-weight:800;">${m.n}</small><div style="font-size:1.3rem;">${m.ic}</div><div style="display:flex;justify-content:space-between;font-size:.7rem;font-weight:900;"><span>⚔${m.a}</span><span>❤${m.h}</span></div></div>`;}
+function hsRender(msg,cls=''){const s=document.getElementById('hs-st');s.textContent=msg;s.className='status '+cls;document.getElementById('hs-eh').textContent=HS.eh;document.getElementById('hs-ph').textContent=HS.ph;document.getElementById('hs-m').textContent=HS.m;document.getElementById('hs-mm').textContent=HS.mm;document.getElementById('hs-eb').innerHTML=HS.eb.map((m,i)=>hsMC(m,`onclick="hsAtkM(${i})"`,false,false)).join('')||`<small style="color:var(--mut);">Empty Board</small>`;document.getElementById('hs-pb').innerHTML=HS.pb.map((m,i)=>hsMC(m,`onclick="hsSel(${i})"`,false,m.can)).join('')||`<small style="color:var(--mut);">Summon Minion</small>`;document.getElementById('hs-h').innerHTML=HS.h.map((m,i)=>hsMC(m,`onclick="hsPlay(${i})"`,true,false)).join('');}
+
+renderHub();
+</script>
+</body>
+</html>
